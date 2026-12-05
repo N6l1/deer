@@ -138,3 +138,57 @@ describe('report rate and onboard mode', () => {
     expect(decodeReportRate((await ch.request(buildRequest(1, rr, 2)))!)).toBe(8000);
   });
 });
+
+import { decodeAdjustableDpi, decodeReportInterval, decodeSupportedIntervals, findLogiModel, hzToInterval } from './hidpp';
+
+describe('original PRO X SUPERLIGHT (0x8060 report rate, receiver slots)', () => {
+  const idx = { ROOT: 0, REPORT_RATE: 10, ADJUSTABLE_DPI: 11, ONBOARD_PROFILES: 8 };
+  it('knows the C547 receiver and the C094 wired ID, and the "PRO X Wireless" name', () => {
+    expect(findLogiModel(0xc547)).toMatchObject({ wireless: true });
+    expect(findLogiModel(0xc094)).toMatchObject({ wireless: false, deviceIndex: 0xff });
+    expect(prettyLogiName('PRO X Wireless')).toBe('PRO X SUPERLIGHT');
+  });
+  it('decodes report intervals (bit i = (i+1) ms) and DPI', () => {
+    expect(decodeSupportedIntervals(new Uint8Array([0x8b]))).toEqual([1000, 500, 250, 125]);
+    expect(decodeReportInterval(new Uint8Array([1]))).toBe(1000);
+    expect(decodeReportInterval(new Uint8Array([8]))).toBe(125);
+    expect(decodeReportInterval(new Uint8Array([0]))).toBeNull();
+    expect([1000, 500, 250, 125].map(hzToInterval)).toEqual([1, 2, 4, 8]);
+    expect(decodeAdjustableDpi(new Uint8Array([0, 0x06, 0x40, 0x03, 0x20]))).toEqual({ x: 1600, y: 1600 });
+    expect(decodeAdjustableDpi(new Uint8Array([0, 0, 0, 0x03, 0x20]))).toEqual({ x: 800, y: 800 }); // 0 = default
+  });
+  it('parses the receiver HID++ 1.0 short error', () => {
+    expect(parseReply(new Uint8Array([3, 0x8f, 0x00, 0x1a, 0x08, 0]))).toMatchObject({ kind: 'error', deviceIndex: 3, code: 8, legacy: true });
+  });
+  it('guard: ping and 0x8060 reads allowed; interval writes only 1..8 ms; DPI writes blocked', () => {
+    expect(checkHidpp(buildRequest(2, 0, 1, [0, 0, 0x5a]), 2, idx, null)).toMatchObject({ ok: true, cls: 'query' });
+    expect(checkHidpp(buildRequest(2, 0, 1, [1, 0, 0x5a]), 2, idx, null).ok).toBe(false);
+    expect(checkHidpp(buildRequest(2, 10, 0), 2, idx, null)).toMatchObject({ ok: true, cls: 'query' });
+    expect(checkHidpp(buildRequest(2, 10, 1), 2, idx, null)).toMatchObject({ ok: true, cls: 'query' });
+    expect(checkHidpp(buildRequest(2, 10, 2, [1]), 2, idx, null)).toMatchObject({ ok: true, cls: 'write' });
+    expect(checkHidpp(buildRequest(2, 10, 2, [0]), 2, idx, null).ok).toBe(false);
+    expect(checkHidpp(buildRequest(2, 10, 2, [9]), 2, idx, null).ok).toBe(false);
+    expect(checkHidpp(buildRequest(2, 11, 2, [0]), 2, idx, null)).toMatchObject({ ok: true, cls: 'query' });
+    expect(checkHidpp(buildRequest(2, 11, 3, [0, 0x03, 0x20]), 2, idx, null).ok).toBe(false);
+  });
+  it('mock: finds the mouse in receiver slot 2 and sets the rate in host mode only', async () => {
+    const mock = new MockSuperstrike(0xc547, 'sl1', 2);
+    const ch = new HidppChannel(mock, { isDryRun: () => false, log: () => undefined });
+    await ch.discover();
+    expect(ch.dev).toBe(2);
+    expect(ch.features.REPORT_RATE).toBe(10);
+    expect(ch.features.ADJUSTABLE_DPI).toBe(11);
+    expect(ch.features.EXTENDED_REPORT_RATE).toBeUndefined();
+    const rr = ch.features.REPORT_RATE!;
+    await ch.request(buildRequest(2, rr, 2, [8]));
+    expect(decodeReportInterval((await ch.request(buildRequest(2, rr, 1)))!)).toBe(1000); // onboard: ignored
+    await ch.request(buildRequest(2, ch.features.ONBOARD_PROFILES!, 1, [2]));
+    await ch.request(buildRequest(2, rr, 2, [2]));
+    expect(decodeReportInterval((await ch.request(buildRequest(2, rr, 1)))!)).toBe(500);
+  });
+  it('mock: an empty receiver gives a clear error', async () => {
+    const mock = new MockSuperstrike(0xc547, 'sl1', 9);
+    const ch = new HidppChannel(mock, { isDryRun: () => false, log: () => undefined });
+    await expect(ch.discover()).rejects.toThrow(/No mouse answered/);
+  });
+});

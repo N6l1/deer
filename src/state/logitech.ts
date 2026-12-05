@@ -1,11 +1,12 @@
-// Logitech PRO X2 SUPERSTRIKE session: read everything, edit click tuning, preview, write, read back.
+// Logitech session (PRO X2 SUPERSTRIKE, PRO X SUPERLIGHT 2, PRO X SUPERLIGHT): read everything, edit, preview, write, read back.
 
 import { create } from 'zustand';
 import {
   buildRequest, decodeBattery, decodeDpi, decodeHitsButton, decodeHitsCaps, decodeNameChunk, decodeOnboardMode, decodeReportRate,
-  encodeHitsButton, decodeSupportedRates, decodeActiveProfile, rateToIndex, prettyLogiName, type HitsButton, type HitsCaps, type LogiModel,
+  encodeHitsButton, decodeSupportedRates, decodeActiveProfile, rateToIndex, prettyLogiName, decodeAdjustableDpi, decodeReportInterval,
+  decodeSupportedIntervals, hzToInterval, type HitsButton, type HitsCaps, type LogiModel,
 } from '../device/logitech/hidpp';
-import { HidppChannel, MockSuperstrike, WebHidHidppTransport, type HidppTransport } from '../device/logitech/transport';
+import { HidppChannel, MockSuperstrike, WebHidHidppTransport, type HidppTransport, type MockLogiVariant } from '../device/logitech/transport';
 import { useApp } from './store';
 import { downloadJson } from './session';
 
@@ -93,9 +94,12 @@ export async function attachLogitech(tr: HidppTransport) {
   }
 }
 
-export const connectMockLogitech = async (superstrike = true) => {
-  await attachLogitech(new MockSuperstrike(0xc54d, superstrike));
-  app().toast(`Demo mouse: a simulated ${superstrike ? 'PRO X2 SUPERSTRIKE' : 'PRO X SUPERLIGHT 2'} on its LIGHTSPEED receiver.`, 'info');
+export const connectMockLogitech = async (variant: MockLogiVariant | boolean = 'superstrike') => {
+  const v: MockLogiVariant = variant === true ? 'superstrike' : variant === false ? 'sl2' : variant;
+  // The original SUPERLIGHT ships with the C547 receiver and is paired in slot 2 (Solaar dump).
+  await attachLogitech(v === 'sl1' ? new MockSuperstrike(0xc547, 'sl1', 2) : new MockSuperstrike(0xc54d, v));
+  const name = { superstrike: 'PRO X2 SUPERSTRIKE', sl2: 'PRO X SUPERLIGHT 2', sl1: 'PRO X SUPERLIGHT' }[v];
+  app().toast(`Demo mouse: a simulated ${name} on its LIGHTSPEED receiver.`, 'info');
 };
 
 export const webHidLogitech = (picked: HIDDevice[]) => WebHidHidppTransport.fromPicked(picked);
@@ -133,10 +137,22 @@ export async function refreshLogitech() {
   if (bat) info.battery = decodeBattery(bat);
   const dpi = await call('EXTENDED_DPI', 5, [0]);
   if (dpi) info.dpi = decodeDpi(dpi);
-  const rr = await call('EXTENDED_REPORT_RATE', 2);
-  if (rr) info.reportRate = decodeReportRate(rr);
-  const supported = await call('EXTENDED_REPORT_RATE', 1);
-  if (supported) info.rates = decodeSupportedRates(supported);
+  else {
+    const dpi1 = await call('ADJUSTABLE_DPI', 2, [0]);
+    if (dpi1) info.dpi = decodeAdjustableDpi(dpi1);
+  }
+  if (ch.idx('EXTENDED_REPORT_RATE') !== undefined) {
+    const rr = await call('EXTENDED_REPORT_RATE', 2);
+    if (rr) info.reportRate = decodeReportRate(rr);
+    const supported = await call('EXTENDED_REPORT_RATE', 1);
+    if (supported) info.rates = decodeSupportedRates(supported);
+  } else {
+    // Original PRO X SUPERLIGHT and older mice: 0x8060 works in report intervals (1 ms = 1000 Hz … 8 ms = 125 Hz)
+    const rr = await call('REPORT_RATE', 1);
+    if (rr) info.reportRate = decodeReportInterval(rr);
+    const supported = await call('REPORT_RATE', 0);
+    if (supported) info.rates = decodeSupportedIntervals(supported).sort((a, b) => a - b);
+  }
   const mode = await call('ONBOARD_PROFILES', 2);
   if (mode) info.mode = decodeOnboardMode(mode);
   if (info.mode === 'onboard') {
@@ -178,8 +194,10 @@ export function planLogitech(): PlannedLogiWrite[] {
   if (!channel) return [];
   const out: PlannedLogiWrite[] = [];
   const rr = channel.idx('EXTENDED_REPORT_RATE');
-  if (rr !== undefined && draftRate && draftRate !== info.reportRate) {
-    out.push({ payload: buildRequest(channel.dev, rr, 3, [rateToIndex(draftRate)]), label: `Polling rate ${draftRate} Hz` });
+  const rr1 = channel.idx('REPORT_RATE');
+  if (draftRate && draftRate !== info.reportRate) {
+    if (rr !== undefined) out.push({ payload: buildRequest(channel.dev, rr, 3, [rateToIndex(draftRate)]), label: `Polling rate ${draftRate} Hz` });
+    else if (rr1 !== undefined) out.push({ payload: buildRequest(channel.dev, rr1, 2, [hzToInterval(draftRate)]), label: `Polling rate ${draftRate} Hz` });
   }
   const idx = channel.idx('SUPERSTRIKE_TUNING');
   if (!device || !draft || !caps || idx === undefined) return out;

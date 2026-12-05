@@ -4,6 +4,7 @@
 
 export const LOGI_VENDOR_ID = 0x046d;
 export const LONG_REPORT_ID = 0x11;
+export const SHORT_REPORT_ID = 0x10;
 export const LONG_PAYLOAD = 19; // bytes after the report ID
 export const SWID = 0x0a; // our software ID (low nibble); device notifications use 0
 export const HIDPP_USAGE_PAGE = 0xff00;
@@ -20,15 +21,23 @@ export interface LogiModel {
 /** USB products DeerTune opens. The PRO X2 SUPERSTRIKE and PRO X SUPERLIGHT 2 share the C54D receiver. */
 export const LOGI_MODELS: LogiModel[] = [
   { name: 'LIGHTSPEED receiver', productId: 0xc54d, deviceIndex: 0x01, wireless: true },
+  { name: 'LIGHTSPEED receiver', productId: 0xc547, deviceIndex: 0x01, wireless: true }, // Solaar base_usb LIGHTSPEED_RECEIVER_C547 (PRO X SUPERLIGHT)
   { name: 'PRO X2 SUPERSTRIKE', productId: 0xc0a8, deviceIndex: 0xff, wireless: false }, // Solaar usbid C0A8
   { name: 'PRO X SUPERLIGHT 2', productId: 0xc09b, deviceIndex: 0xff, wireless: false }, // Solaar usbid C09B (WPID 40A9)
+  { name: 'PRO X SUPERLIGHT', productId: 0xc094, deviceIndex: 0xff, wireless: false }, // Solaar usbid C094 (WPID 4093)
 ];
 /** @deprecated kept for older imports */
 export const PRO_X2_SUPERSTRIKE = LOGI_MODELS;
 
 /** Friendly names for what the mouse reports over DEVICE NAME (Solaar device dumps). */
-export const prettyLogiName = (name: string | undefined) =>
-  !name ? undefined : /^PRO X 2$/i.test(name.trim()) ? 'PRO X SUPERLIGHT 2' : /superstrike/i.test(name) ? 'PRO X2 SUPERSTRIKE' : name.trim();
+export function prettyLogiName(name: string | undefined) {
+  if (!name) return undefined;
+  const n = name.trim();
+  if (/^PRO X 2$/i.test(n)) return 'PRO X SUPERLIGHT 2';
+  if (/^PRO X Wireless$/i.test(n)) return 'PRO X SUPERLIGHT'; // WPID 4093 reports this name
+  if (/superstrike/i.test(n)) return 'PRO X2 SUPERSTRIKE';
+  return n;
+}
 
 export const findLogiModel = (pid: number) => LOGI_MODELS.find((m) => m.productId === pid);
 
@@ -37,7 +46,9 @@ export const FEATURE = {
   DEVICE_NAME: 0x0005,
   UNIFIED_BATTERY: 0x1004,
   SUPERSTRIKE_TUNING: 0x1b0c,
+  ADJUSTABLE_DPI: 0x2201,
   EXTENDED_DPI: 0x2202,
+  REPORT_RATE: 0x8060,
   EXTENDED_REPORT_RATE: 0x8061,
   ONBOARD_PROFILES: 0x8100,
 } as const;
@@ -46,6 +57,12 @@ export type FeatureName = keyof typeof FEATURE;
 export const HIDPP_ERRORS: Record<number, string> = {
   1: 'unknown', 2: 'invalid argument', 3: 'out of range', 4: 'hardware error', 5: 'internal error',
   6: 'invalid feature index', 7: 'invalid function', 8: 'busy (close Logitech G HUB)', 9: 'unsupported',
+};
+
+/** HID++ 1.0 error codes, sent by the receiver on short report 0x10 as `[dev, 0x8F, subId, address, code]` */
+export const HIDPP10_ERRORS: Record<number, string> = {
+  1: 'invalid sub-ID', 2: 'invalid address', 3: 'invalid value', 4: 'connection failed', 5: 'too many devices', 6: 'already exists',
+  7: 'busy', 8: 'no mouse in this receiver slot', 9: 'mouse is asleep or out of range', 10: 'request unavailable', 11: 'unsupported value', 12: 'wrong PIN',
 };
 
 /** 19-byte long-report payload: [deviceIndex, featureIndex, fn<<4 | swid, params…16] */
@@ -61,12 +78,16 @@ export function buildRequest(deviceIndex: number, featureIndex: number, fn: numb
 
 export type HidppReply =
   | { kind: 'ok'; deviceIndex: number; featureIndex: number; fn: number; swid: number; params: Uint8Array }
-  | { kind: 'error'; deviceIndex: number; featureIndex: number; fn: number; swid: number; code: number };
+  | { kind: 'error'; deviceIndex: number; featureIndex: number; fn: number; swid: number; code: number; legacy?: boolean };
 
-/** Parse an input report 0x11 (data without the report ID). */
+/** Parse an input report 0x11 (data without the report ID), or a HID++ 1.0 short 0x10 error from the receiver. */
 export function parseReply(d: Uint8Array): HidppReply | null {
   if (d.length < 4) return null;
   const [dev, feat, fnsw] = [d[0] ?? 0, d[1] ?? 0, d[2] ?? 0];
+  if (d.length < LONG_PAYLOAD && feat === 0x8f) {
+    const f = d[3] ?? 0;
+    return { kind: 'error', deviceIndex: dev, featureIndex: d[2] ?? 0, fn: f >> 4, swid: f & 0x0f, code: d[4] ?? 0, legacy: true };
+  }
   if (feat === 0xff) {
     const f = d[3] ?? 0;
     return { kind: 'error', deviceIndex: dev, featureIndex: d[2] ?? 0, fn: f >> 4, swid: f & 0x0f, code: d[4] ?? 0 };
@@ -134,6 +155,21 @@ export function decodeSupportedRates(p: Uint8Array): number[] {
   const flags = ((p[0] ?? 0) << 8) | (p[1] ?? 0);
   return Array.from({ length: 7 }, (_, i) => i).filter((i) => flags & (1 << i)).map((i) => 125 * 2 ** i);
 }
+/** 0x8060 fn0 reply `[flags]`: bit i = a report interval of (i+1) ms is supported (Solaar ReportRate). Returned as Hz, fastest first. */
+export function decodeSupportedIntervals(p: Uint8Array): number[] {
+  const flags = p[0] ?? 0;
+  return Array.from({ length: 8 }, (_, i) => i + 1).filter((ms) => flags & (1 << (ms - 1))).map((ms) => Math.round(1000 / ms));
+}
+/** 0x8060 fn1 reply `[ms]` → Hz */
+export const decodeReportInterval = (p: Uint8Array) => ((p[0] ?? 0) >= 1 && (p[0] ?? 0) <= 8 ? Math.round(1000 / p[0]!) : null);
+/** Hz → 0x8060 interval in ms (1000 Hz = 1 ms … 125 Hz = 8 ms) */
+export const hzToInterval = (hz: number) => Math.max(1, Math.min(8, Math.round(1000 / hz)));
+/** 0x2201 fn2 reply `[sensor, dpiHi, dpiLo, defaultHi, defaultLo]`; 0 means "use the default" (Solaar AdjustableDpi). */
+export function decodeAdjustableDpi(p: Uint8Array) {
+  const v = ((p[1] ?? 0) << 8) | (p[2] ?? 0) || ((p[3] ?? 0) << 8) | (p[4] ?? 0);
+  return { x: v, y: v };
+}
+
 /** 0x8100 fn4 reply `[profileHi, profileLo]`: the active onboard profile */
 export const decodeActiveProfile = (p: Uint8Array) => ((p[0] ?? 0) << 8) | (p[1] ?? 0);
 

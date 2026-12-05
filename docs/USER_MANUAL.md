@@ -63,7 +63,7 @@ Writes are allowed only when the keyboard reports firmware protocol 9. The MAD68
 
 ## Mouse
 
-Supported: **Razer Viper V4 Pro**, **Logitech PRO X2 SUPERSTRIKE** and **Logitech PRO X SUPERLIGHT 2**. One **Connect mouse** button handles all of them.
+Supported: **Razer Viper V4 Pro**, **Logitech PRO X2 SUPERSTRIKE**, **Logitech PRO X SUPERLIGHT 2** and the original **Logitech PRO X SUPERLIGHT**. One **Connect mouse** button handles all of them.
 
 ### Razer Viper V4 Pro
 
@@ -74,17 +74,17 @@ Supported: **Razer Viper V4 Pro**, **Logitech PRO X2 SUPERSTRIKE** and **Logitec
 
 If a wireless mouse is asleep it won't answer. Move it and press **Refresh**. Button remapping isn't available yet.
 
-### Logitech PRO X2 SUPERSTRIKE and PRO X SUPERLIGHT 2
+### Logitech PRO X2 SUPERSTRIKE, PRO X SUPERLIGHT 2 and PRO X SUPERLIGHT
 
 1. **Quit Logitech G HUB** completely (including from the system tray). While it runs, it holds the mouse and every request fails with "busy".
-2. Click **Connect mouse** and pick the LIGHTSPEED receiver (or the mouse itself if it's plugged in with the cable).
+2. Click **Connect mouse** and pick the LIGHTSPEED receiver (or the mouse itself if it's plugged in with the cable). DeerTune checks every slot on the receiver and finds the mouse on its own. If it says no mouse answered, click the mouse to wake it and connect again.
 3. **SUPERSTRIKE click tuning** for each main button:
    - **Actuation point** 1–10: 1 is the shallowest, fastest click; 10 is the deepest.
    - **Rapid trigger** 1–5.
    - **Click haptics** 0–5, where 0 turns the haptic click off.
 4. Click **Apply to mouse**. DeerTune reads the values back afterwards.
 
-**Polling rate** (both mice): pick a rate from the ones the mouse supports (up to 8 kHz) and click **Apply to mouse**. Logitech mice normally run from an **onboard profile**, which controls the polling rate. If the mouse keeps its old rate, DeerTune tells you; click **Switch to software mode**, then apply again. **Back to onboard profile N** returns everything to your G HUB profile. In software mode, G HUB's DPI stages and button remaps are paused, and the mouse may return to its onboard profile after it reconnects.
+**Polling rate** (all three): pick a rate from the ones the mouse supports (up to 8 kHz on the SUPERLIGHT 2 and SUPERSTRIKE, up to 1000 Hz on the original SUPERLIGHT) and click **Apply to mouse**. Logitech mice normally run from an **onboard profile**, which controls the polling rate. If the mouse keeps its old rate, DeerTune tells you; click **Switch to software mode**, then apply again. **Back to onboard profile N** returns everything to your G HUB profile. In software mode, G HUB's DPI stages and button remaps are paused, and the mouse may return to its onboard profile after it reconnects.
 
 The SUPERSTRIKE click-tuning section only appears on the SUPERSTRIKE. DPI is shown but can't be changed yet.
 
