@@ -6,7 +6,9 @@ import { cloneProfile, defaultProfile, uid, type Profile } from '../device/profi
 import type { LogEntry } from '../device/transport';
 import type { Lang } from '../i18n';
 
-export type Tab = 'performance' | 'colour' | 'remap' | 'mouse' | 'mad68';
+export type Tab = 'performance' | 'colour' | 'remap' | 'mouse' | 'mad68' | 'camera';
+/** Tabs with their own device panel (no DrunkDeer sidebar, connection strip or save bar). */
+export const isOwnPanelTab = (t: Tab) => t === 'mouse' || t === 'mad68' || t === 'camera';
 
 export interface Settings {
   dryRun: boolean;

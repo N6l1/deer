@@ -1,6 +1,6 @@
 # DeerTune
 
-**An open-source configurator for DrunkDeer and MADLIONS magnetic keyboards (plus the Razer Viper V4 Pro, Logitech PRO X2 SUPERSTRIKE, PRO X SUPERLIGHT 2 and PRO X SUPERLIGHT mice) that runs in your browser.** It talks to the keyboard directly over WebHID, installs as an offline app, and keeps your profiles on your own machine.
+**An open-source configurator for DrunkDeer and MADLIONS magnetic keyboards (plus the Razer Viper V4 Pro, Logitech PRO X2 SUPERSTRIKE, PRO X SUPERLIGHT 2 and PRO X SUPERLIGHT mice, and Logitech webcams) that runs in your browser.** It talks to the keyboard directly over WebHID, installs as an offline app, and keeps your profiles on your own machine.
 
 **Live app:** https://n6l1.github.io/deer/ · [User manual](docs/USER_MANUAL.md) · [Protocol notes](docs/PROTOCOL.md) · [Help verify the protocol](docs/CAPTURE.md)
 
@@ -21,6 +21,7 @@
 | MAD 68 HE tab | MADLIONS MAD68 HE: per-key actuation (0.05–3.40 mm) and rapid trigger, live key travel, Windows / Mac layout switch, SOCD pairs (last input / key 1 / key 2 / neutral), lighting effect / brightness / speed / colour, saved to flash with read-back | ✅ on 1058 RGB; other variants experimental |
 | Mouse tab | Razer Viper V4 Pro, wired or via dongle: battery, DPI stages (up to 5, X/Y), polling rate up to 8 kHz, sleep timer, low-battery warning; read back after every write | ✅ (button remap not yet) |
 | Logitech PRO X2 SUPERSTRIKE / PRO X SUPERLIGHT 2 / PRO X SUPERLIGHT | Polling rate (125 Hz–8 kHz on the SUPERLIGHT 2 and SUPERSTRIKE, 125–1000 Hz on the SUPERLIGHT) with onboard ↔ software mode switch; SUPERSTRIKE click tuning per button (actuation 1–10, rapid trigger 1–5, haptics 0–5); battery; DPI shown read-only | ✅ (DPI editing not yet) |
+| Camera tab | Logitech webcams (Brio, MX Brio, C920, C922, C930e, StreamCam, C270…) and other USB webcams: live preview, zoom / pan / tilt, focus, exposure, white balance, brightness / contrast / saturation / sharpness, snapshot, restore original. Uses the browser's standard camera controls, not raw USB. See [CAMERA.md](docs/CAMERA.md) | ✅ (HDR, RightLight, FOV presets not reachable from a browser) |
 | Profiles | Add, rename, duplicate, delete, import/export JSON (also imports official driver profiles), IndexedDB storage | ✅ |
 | App | Installable offline PWA, dark and light themes, English and Arabic (RTL) | ✅ |
 | Safety | Opcode allow-list, value range checks, dry-run, packet preview before every save, automatic pre-write backup | ✅ |
@@ -39,6 +40,7 @@
 | Logitech PRO X2 SUPERSTRIKE (mouse) | ✅ | — | ✅ click tuning, polling rate. See [PROTOCOL-LOGITECH.md](docs/PROTOCOL-LOGITECH.md) |
 | Logitech PRO X SUPERLIGHT 2 (mouse) | ✅ | — | ✅ polling rate |
 | Logitech PRO X SUPERLIGHT (mouse) | ✅ | — | ✅ polling rate |
+| Logitech webcams (Brio, C920, C922, StreamCam, …) | ✅ | — | ✅ whatever the camera exposes. See [CAMERA.md](docs/CAMERA.md) |
 
 ## Development
 

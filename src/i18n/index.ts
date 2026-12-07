@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useApp } from '../state/store';
 
 const en = {
-  appTagline: 'Unofficial configurator for DrunkDeer and MADLIONS keyboards, Razer and Logitech mice',
+  appTagline: 'Unofficial configurator for keyboards, mice and webcams',
   tabColour: 'Colour', tabPerformance: 'Performance', tabRemap: 'Remap',
   userManual: 'User Manual', firmware: 'Firmware Download', lightMode: 'Light mode', darkMode: 'Dark mode', language: 'Language',
   connect: 'Connect keyboard', connectDemo: 'Try demo keyboard', disconnect: 'Disconnect', connected: 'Connected', disconnected: 'No keyboard',
@@ -71,13 +71,25 @@ const en = {
   hitsRapid: 'Rapid trigger', hitsHaptics: 'Click haptics', off: 'off', dpiAndRate: 'DPI',
   logiOnboardNote: 'DPI comes from the active onboard profile (set in G HUB) and is shown above, read-only. In software mode the mouse keeps its current DPI.',
   logiNotYet: 'Not available yet: DPI editing, button remapping, onboard profile editing.',
+  tabCamera: 'Camera', camNone: 'Camera is off', camStart: 'Turn on camera', camDemo: 'Demo: Logitech Brio', camOff: 'Turn off', camSnapshot: 'Snapshot', camPick: 'Camera',
+  camIntro: 'Works with Logitech webcams (Brio, MX Brio, C920, C922, C930e, StreamCam, C270 and others) and other USB webcams. Settings change live through the browser\u2019s standard camera controls, so no raw USB commands are sent. Close Logi Tune, G HUB, Zoom, Teams or OBS first if they are using the camera.',
+  camPrivacy: 'The video stays in this tab. DeerTune never records or uploads it, and turns the camera off when you leave this tab.',
+  camControls: '{n} adjustable control(s)', camFraming: 'Framing', camZoom: 'Zoom', camPan: 'Pan', camTilt: 'Tilt', camCenter: 'Re-centre',
+  camFocus: 'Focus', camAuto: 'Auto', camManual: 'Manual', camOnce: 'Once', camFocusDist: 'Focus distance', camFocusHint: 'Moving this switches focus to manual.',
+  camExposure: 'Exposure', camExpTime: 'Exposure time', camExpHint: 'Moving this switches exposure to manual. Longer times are brighter but blur movement.', camExpComp: 'Exposure compensation',
+  camWhite: 'White balance', camTemp: 'Colour temperature', camImage: 'Image', camBrightness: 'Brightness', camContrast: 'Contrast', camSaturation: 'Saturation', camSharpness: 'Sharpness',
+  camLight: 'Light', camTorch: 'Camera light', camRestore: 'Restore original', camAutoAll: 'All auto', camApplyNow: 'Apply now',
+  camDry: 'Dry-run is on: {n} camera change(s) were logged but not applied. Turn off dry-run in Settings to apply them.', camPendingN: '{n} change(s) not applied yet.',
+  camNoControls: 'This camera (or this browser) exposes no adjustable controls. Chrome or Edge on Windows, macOS or ChromeOS expose the most.',
+  camLogiNote: 'Logitech-only extras (HDR, RightLight, field-of-view presets, the status light and saved camera profiles) use Logitech\u2019s private USB controls, which browsers can\u2019t reach. Use zoom and pan for framing, and Logi Tune or G HUB for the rest.',
+  camOtherNote: 'This isn\u2019t a Logitech camera, but the standard controls work the same way.',
 };
 
 export type Strings = typeof en;
 export type StringKey = keyof Strings;
 
 const ar: Strings = {
-  appTagline: 'أداة إعداد غير رسمية للوحات مفاتيح DrunkDeer و MADLIONS وفئران Razer و Logitech',
+  appTagline: 'أداة إعداد غير رسمية للوحات المفاتيح والفئران وكاميرات الويب',
   tabColour: 'الألوان', tabPerformance: 'الأداء', tabRemap: 'إعادة التعيين',
   userManual: 'دليل المستخدم', firmware: 'تنزيل البرنامج الثابت', lightMode: 'الوضع الفاتح', darkMode: 'الوضع الداكن', language: 'اللغة',
   connect: 'توصيل لوحة المفاتيح', connectDemo: 'جرّب لوحة تجريبية', disconnect: 'قطع الاتصال', connected: 'متصل', disconnected: 'لا توجد لوحة مفاتيح',
@@ -146,6 +158,18 @@ const ar: Strings = {
   hitsRapid: 'الزناد السريع', hitsHaptics: 'اهتزاز النقرة', off: 'إيقاف', dpiAndRate: 'DPI',
   logiOnboardNote: 'يأتي DPI من الملف المدمج النشط (يُضبط في G HUB) ويظهر أعلاه للقراءة فقط. في وضع البرنامج تحتفظ الفأرة بقيمة DPI الحالية.',
   logiNotYet: 'غير متاح بعد: تعديل DPI، إعادة تعيين الأزرار، تعديل الملف المدمج.',
+  tabCamera: 'الكاميرا', camNone: 'الكاميرا مطفأة', camStart: 'تشغيل الكاميرا', camDemo: 'تجربة: Logitech Brio', camOff: 'إيقاف', camSnapshot: 'لقطة', camPick: 'الكاميرا',
+  camIntro: 'تعمل مع كاميرات Logitech (Brio و MX Brio و C920 و C922 و C930e و StreamCam و C270 وغيرها) وكاميرات USB الأخرى. تتغير الإعدادات مباشرة عبر عناصر التحكم القياسية في المتصفح، فلا تُرسل أوامر USB خام. أغلق Logi Tune و G HUB و Zoom و Teams و OBS أولاً إن كانت تستخدم الكاميرا.',
+  camPrivacy: 'يبقى الفيديو في هذا التبويب. لا يسجله DeerTune ولا يرفعه، ويطفئ الكاميرا عند مغادرة التبويب.',
+  camControls: '{n} عنصر تحكم قابل للضبط', camFraming: 'التأطير', camZoom: 'التكبير', camPan: 'التحريك الأفقي', camTilt: 'الإمالة', camCenter: 'إعادة التوسيط',
+  camFocus: 'التركيز', camAuto: 'تلقائي', camManual: 'يدوي', camOnce: 'مرة واحدة', camFocusDist: 'مسافة التركيز', camFocusHint: 'تحريكه يحوّل التركيز إلى يدوي.',
+  camExposure: 'التعريض', camExpTime: 'زمن التعريض', camExpHint: 'تحريكه يحوّل التعريض إلى يدوي. الزمن الأطول أكثر سطوعاً لكنه يموّه الحركة.', camExpComp: 'تعويض التعريض',
+  camWhite: 'توازن الأبيض', camTemp: 'حرارة اللون', camImage: 'الصورة', camBrightness: 'السطوع', camContrast: 'التباين', camSaturation: 'التشبع', camSharpness: 'الحدة',
+  camLight: 'الإضاءة', camTorch: 'ضوء الكاميرا', camRestore: 'استعادة الأصل', camAutoAll: 'الكل تلقائي', camApplyNow: 'تطبيق الآن',
+  camDry: 'التشغيل التجريبي مفعّل: سُجّل {n} تغيير للكاميرا دون تطبيقه. أوقف التشغيل التجريبي من الإعدادات لتطبيقه.', camPendingN: '{n} تغيير لم يُطبّق بعد.',
+  camNoControls: 'هذه الكاميرا (أو هذا المتصفح) لا تعرض عناصر تحكم قابلة للضبط. يعرض Chrome أو Edge على Windows و macOS و ChromeOS أكبر عدد منها.',
+  camLogiNote: 'ميزات Logitech الخاصة (HDR و RightLight وإعدادات مجال الرؤية وضوء الحالة وملفات الكاميرا المحفوظة) تستخدم أوامر USB خاصة بـ Logitech لا يصل إليها المتصفح. استخدم التكبير والتحريك للتأطير، و Logi Tune أو G HUB للباقي.',
+  camOtherNote: 'هذه ليست كاميرا Logitech، لكن عناصر التحكم القياسية تعمل بالطريقة نفسها.',
 };
 
 export const LANGS = { en: { name: 'English', dir: 'ltr', strings: en }, ar: { name: 'العربية', dir: 'rtl', strings: ar } } as const;

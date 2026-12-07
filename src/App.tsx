@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useApp, hydrate } from './state/store';
+import { useApp, hydrate, isOwnPanelTab } from './state/store';
 import { reconnectKnown } from './state/session';
 import { LANGS, useT } from './i18n';
 import { isWebHidSupported } from './device/webhid';
@@ -8,6 +8,7 @@ import { ColourTab } from './ui/ColourTab';
 import { RemapTab } from './ui/RemapTab';
 import { MouseTab } from './ui/MouseTab';
 import { MadlionsTab } from './ui/MadlionsTab';
+import { CameraTab } from './ui/CameraTab';
 import { SaveBar, SettingsDrawer, Sidebar, Toasts, TopBar } from './ui/Shell';
 
 export default function App() {
@@ -34,17 +35,18 @@ export default function App() {
     <div className="flex min-h-full flex-col">
       <TopBar onSettings={() => setSettingsOpen(true)} />
       <main className="flex flex-1 flex-col gap-4 p-4 pb-24 lg:flex-row">
-        {tab !== 'mouse' && tab !== 'mad68' && <Sidebar />}
+        {!isOwnPanelTab(tab) && <Sidebar />}
         <div className="min-w-0 flex-1">
           {tab === 'performance' && <PerformanceTab />}
           {tab === 'colour' && <ColourTab />}
           {tab === 'remap' && <RemapTab />}
           {tab === 'mouse' && <MouseTab />}
           {tab === 'mad68' && <MadlionsTab />}
+          {tab === 'camera' && <CameraTab />}
         </div>
       </main>
       <footer className="px-4 pb-20 text-center text-[11px] text-mute">{t('disclaimer')}</footer>
-      {tab !== 'mouse' && tab !== 'mad68' && <SaveBar />}
+      {!isOwnPanelTab(tab) && <SaveBar />}
       <Toasts />
       {settingsOpen && <div className="fixed inset-0 z-40 bg-black/40" onClick={() => setSettingsOpen(false)} />}
       <SettingsDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)} />

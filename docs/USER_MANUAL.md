@@ -88,6 +88,19 @@ If a wireless mouse is asleep it won't answer. Move it and press **Refresh**. Bu
 
 The SUPERSTRIKE click-tuning section only appears on the SUPERSTRIKE. DPI is shown but can't be changed yet.
 
+## Camera
+
+Works with Logitech webcams (Brio, MX Brio, C920, C922, C930e, StreamCam, C270 and others) and other USB webcams. Use Chrome or Edge for the most controls.
+
+1. Close any app using the camera (Logi Tune, G HUB, Zoom, Teams, OBS).
+2. Open the **Camera** tab and click **Turn on camera**. Allow the camera (and "control camera pan/tilt/zoom", if asked). If you have more than one camera, DeerTune picks the Logitech one; switch with the menu at the top.
+3. Move any slider and the preview changes straight away. Moving focus distance, exposure time or colour temperature switches that setting to **Manual**; click **Auto** to hand it back to the camera. **All auto** does that for all three.
+4. **Restore original** puts everything back to how it was when you turned the camera on. **Snapshot** saves a picture to your downloads.
+
+With dry-run on, changes to a real camera are only logged; turn dry-run off in Settings, then click **Apply now**. Before the first real change, DeerTune saves the camera's settings to your downloads. The camera turns off when you leave the tab, and the video never leaves your browser.
+
+HDR, RightLight, field-of-view presets and the status light use Logitech's private controls, which browsers can't reach; use Logi Tune for those. See [CAMERA.md](CAMERA.md).
+
 ## Profiles
 
 Use **＋** for a new profile, **⤒** to import, and **⤓** to export all. Each profile's **⋯** menu has rename, duplicate, export and delete. Import accepts DeerTune exports and profile files exported from the official driver (actuation and RT values are matched by key name). Profiles are stored in your browser's IndexedDB.

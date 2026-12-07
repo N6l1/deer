@@ -1,6 +1,7 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useApp, type Tab } from '../state/store';
+import { useApp, isOwnPanelTab, type Tab } from '../state/store';
+import { useCam } from '../state/camera';
 import { connectMock, connectWebHid, currentPlan, disconnect, downloadJson, pendingChanges, runPlan } from '../state/session';
 import { LANGS, useT, type Lang } from '../i18n';
 import { isWebHidSupported } from '../device/webhid';
@@ -21,7 +22,7 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
   const setTab = useApp((s) => s.setTab);
   const settings = useApp((s) => s.settings);
   const setSettings = useApp((s) => s.setSettings);
-  const tabs: [Tab, Parameters<typeof t>[0]][] = [['colour', 'tabColour'], ['performance', 'tabPerformance'], ['remap', 'tabRemap'], ['mad68', 'tabMad'], ['mouse', 'tabMouse']];
+  const tabs: [Tab, Parameters<typeof t>[0]][] = [['colour', 'tabColour'], ['performance', 'tabPerformance'], ['remap', 'tabRemap'], ['mad68', 'tabMad'], ['mouse', 'tabMouse'], ['camera', 'tabCamera']];
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur">
       <div className="flex flex-wrap items-center gap-3 px-4 py-2.5">
@@ -34,7 +35,7 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
         </div>
         <nav className="mx-auto flex rounded-xl border border-line bg-panel p-1" aria-label="tabs">
           {tabs.map(([id, key]) => (
-            <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id} className={cx('rounded-lg px-4 py-1.5 text-sm font-medium transition', tab === id ? 'grad text-white shadow' : 'text-mute hover:text-ink')}>
+            <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id} className={cx('rounded-lg px-3 py-1.5 text-sm font-medium transition', tab === id ? 'grad text-white shadow' : 'text-mute hover:text-ink')}>
               {t(key)}
             </button>
           ))}
@@ -51,7 +52,7 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
           <Button variant="ghost" title={t('settings')} onClick={onSettings}>⚙</Button>
         </div>
       </div>
-      {tab !== 'mouse' && tab !== 'mad68' && <ConnectionStrip />}
+      {!isOwnPanelTab(tab) && <ConnectionStrip />}
       <DryRunBanner />
     </header>
   );
@@ -67,8 +68,11 @@ function DryRunBanner() {
   const setSettings = useApp((s) => s.setSettings);
   const logi = useLogi(useShallow((s) => ({ status: s.status, kind: s.kind })));
   const mad = useMad(useShallow((s) => ({ status: s.status, kind: s.kind })));
+  const cam = useCam(useShallow((s) => ({ status: s.status, kind: s.kind })));
   const real =
-    tab === 'mouse'
+    tab === 'camera'
+      ? cam.status === 'live' && cam.kind === 'real'
+      : tab === 'mouse'
       ? (mouse.status === 'connected' && mouse.kind !== 'mock') || (logi.status === 'connected' && logi.kind !== 'mock')
       : tab === 'mad68'
         ? mad.status === 'connected' && mad.kind !== 'mock'
